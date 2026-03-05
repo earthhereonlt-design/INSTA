@@ -1,0 +1,70 @@
+@import url('https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Inter:wght@400;700;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-pixel: "Silkscreen", cursive;
+  
+  --color-bg: #0d0d0f;
+  --color-bg-raised: #16161a;
+  --color-bg-card: #1c1c21;
+  --color-border: #2a2a32;
+  --color-border-light: #3f3f4a;
+  --color-warm: #e8e8e3;
+  --color-cream: #f5f5f0;
+  --color-muted: #888891;
+  --color-dim: #55555e;
+  --color-accent: #6090e0;
+  --color-accent-dark: #203870;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-bg);
+  color: var(--color-warm);
+  overflow: hidden;
+  font-family: var(--font-pixel);
+  text-transform: uppercase;
+}
+
+canvas {
+  touch-action: none;
+}
+
+.btn-press {
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.btn-press:active {
+  transform: translate(2px, 2px);
+  box-shadow: none !important;
+}
+
+.pixel-border {
+  border: 3px solid var(--color-border);
+}
+
+.ticker-scroll {
+  animation: ticker 60s linear infinite;
+}
+
+@keyframes ticker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+/* Custom scrollbar for leaderboard etc */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border: 2px solid var(--color-bg);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-light);
+}
+
