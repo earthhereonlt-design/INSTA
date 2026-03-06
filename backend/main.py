@@ -1,5 +1,6 @@
 import os
 import json
+import requests
 from flask import Flask, jsonify, send_from_directory, request
 from flask_cors import CORS
 from google import genai
@@ -17,8 +18,40 @@ client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
 # Initialize Instaloader
 L = instaloader.Instaloader()
-# Note: To access private accounts, you MUST load a session here:
-# L.load_session_from_file("your_username")
+
+# ScraperAPI Config
+SCRAPER_API_KEY = os.environ.get("SCRAPER_API_KEY", "cd3bdcff939e0251440edcc4b68c853d")
+
+def fetch_with_scraperapi(username):
+    """Fetch Instagram data using ScraperAPI to bypass blocks."""
+    try:
+        # Instagram JSON endpoint
+        url = f"https://www.instagram.com/{username}/?__a=1&__d=dis"
+        payload = {'api_key': SCRAPER_API_KEY, 'url': url}
+        print(f"Attempting ScraperAPI for {username}...")
+        r = requests.get('https://api.scraperapi.com/', params=payload, timeout=30)
+        
+        if r.status_code == 200:
+            data = r.json()
+            user_data = data.get('graphql', {}).get('user', {})
+            if not user_data:
+                # Some versions of the API return different structures
+                user_data = data.get('data', {}).get('user', {})
+            
+            if user_data:
+                return {
+                    "username": user_data.get("username"),
+                    "followers": user_data.get("edge_followed_by", {}).get("count", 0),
+                    "following": user_data.get("edge_follow", {}).get("count", 0),
+                    "posts": user_data.get("edge_owner_to_timeline_media", {}).get("count", 0),
+                    "full_name": user_data.get("full_name"),
+                    "profile_pic_url": user_data.get("profile_pic_url_hd") or user_data.get("profile_pic_url"),
+                    "is_private": user_data.get("is_private")
+                }
+        return None
+    except Exception as e:
+        print(f"ScraperAPI Error for {username}: {e}")
+        return None
 
 def fetch_with_gemini(username):
     """Fallback to AI Search if Instaloader is blocked or for fast landing page data."""
@@ -55,11 +88,17 @@ def fetch_with_gemini(username):
 @app.route('/api/instagram/<username>')
 def get_instagram_user(username):
     # Use 'source=ai' for fast landing page data (initial city)
-    # Use default (instaloader) for specific user searches (supports public/private if session exists)
+    # Use 'source=scraper' for ScraperAPI
+    # Use default (instaloader) for specific user searches
     source = request.args.get('source', 'instaloader')
     
     if source == 'ai':
         data = fetch_with_gemini(username)
+        if data:
+            return jsonify(data)
+            
+    if source == 'scraper':
+        data = fetch_with_scraperapi(username)
         if data:
             return jsonify(data)
     
@@ -79,10 +118,17 @@ def get_instagram_user(username):
         })
     except Exception as e:
         print(f"Instaloader Error for {username}: {e}")
-        # Fallback to Gemini if Instaloader fails (common on cloud IPs)
+        
+        # Fallback 1: ScraperAPI
+        data = fetch_with_scraperapi(username)
+        if data:
+            data["warning"] = "Instaloader blocked. Used ScraperAPI fallback."
+            return jsonify(data)
+            
+        # Fallback 2: Gemini AI
         data = fetch_with_gemini(username)
         if data:
-            data["warning"] = "Instaloader blocked. Used AI Search fallback."
+            data["warning"] = "Scraping methods blocked. Used AI Search fallback."
             return jsonify(data)
             
         # Final Fallback: Mock Data

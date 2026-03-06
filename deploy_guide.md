@@ -1,6 +1,6 @@
 # 🚀 Deploying InstaCity to Render.com (Python + React Hybrid)
 
-We have switched to a **Python/Flask + React** architecture. This allows us to use **Instaloader** for scraping and **Gemini AI Search** as a fallback.
+We have switched to a **Python/Flask + React** architecture. This allows us to use **Instaloader**, **ScraperAPI**, and **Gemini AI Search** for the ultimate scraping reliability.
 
 ---
 
@@ -17,6 +17,7 @@ The most reliable way to deploy this hybrid app is using **Docker**. This ensure
     *   **Start Command**: (Render handles this automatically via the `Dockerfile`)
 5.  **Environment Variables**:
     *   Add `GEMINI_API_KEY`: Your Google Gemini API Key.
+    *   Add `SCRAPER_API_KEY`: Your ScraperAPI Key (e.g., `cd3bdcff939e0251440edcc4b68c853d`).
     *   Add `NODE_ENV`: `production`
 6.  **Click "Deploy Web Service"**.
 
